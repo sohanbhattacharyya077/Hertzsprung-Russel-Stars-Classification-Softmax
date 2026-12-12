@@ -33,11 +33,38 @@ for i in range(len(y)):
 # we first find our logit ie sum(wixi) for w of all classes, for each x
 # then we bring its range to [0,1] using softmax function --> this gives the probability that x belongs to that class
 
-def softmax(X,w):
+# Evaluating Hypothesis PMF at training data values
+def softmax(X,w):      
     logit=X@w  # each row corr to X[i] (ith training set), contains (un normalized) probabilities wrt each class
-    
+    Dr=np.sum(np.exp(logit), axis=1)   # denominator to make sum of probabilities=1
+    h=np.zeros((m,nc))    # output : each row (corr to each x (m)) with prob of each class (nc)
+    for i in range(len(X)):
+        h[i]=np.exp(logit[i])/Dr[i]
+    return h
+
+# computing cross entropy loss
+def cross_entropy(X,Y,w):
+    h=softmax(X,w)
+    return np.sum(Y*np.log(h))/len(Y)
+print("Initial cost: ", cross_entropy(X,Y,w))
 
 
+def grad_CEL(X,Y,w):
+    H=softmax(X,w)
+    return (X.T @ (H-Y))/len(Y)
+print("Initial grad: ", grad_CEL(X,Y,w))
+
+learning_rate=0.0001
+itn=1000
+loss_tracker=[]
+def grad_desc(alpha, itn, X,Y,w):    # here input w is initial parameter guess
+    for i in range(itn):
+        w-=alpha*grad_CEL(X,Y,w)
+        loss_tracker.append(cross_entropy(X,Y,w))
+    return w
+
+w=grad_desc(learning_rate, itn, X,Y,w)
+print(w)
 
 
 
