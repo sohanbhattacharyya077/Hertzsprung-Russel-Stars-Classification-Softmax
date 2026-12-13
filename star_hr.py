@@ -8,7 +8,9 @@ y=df["Star type"].values
 
 m,n=X.shape
 
-X[:,1] = np.log10(X[:,1])   # taking log luminosity for HR diagram, as L
+X[:,1]=np.log10(X[:,1])   # taking log luminosity for HR diagram, as L
+X[:,0]=X[:,0]/1000        # squishing up values to prevent large negative values inside log
+
 
 # Plotting the data classwise
 nc=len(np.unique(y))
@@ -16,12 +18,13 @@ print("Classes: ", np.unique(y))    # 6 classes (0-5)
 
 plt.scatter(X[:, 0], X[:, 1], c=y, cmap="viridis")
 
-plt.xlabel("Temperature (K)")
+plt.xlabel("Temperature (10^3 K)")
 plt.ylabel(" log Luminosity (log(L/Lo))")
 plt.title("Stellar Classification")
 plt.colorbar(label="Star Type")
 
 
+# Defining parameters and training sets
 
 w=np.zeros((n+1, nc))  # w[0]=bias
 X=np.concatenate((np.ones((m,1)),X),axis=1)  # x0=1 for bias term
@@ -30,22 +33,28 @@ Y=np.zeros((m,nc))
 for i in range(len(y)):
     Y[i][y[i]]=1    # if y=i, i th element of Y is 1, others 0
 
+
+
+
 # we first find our logit ie sum(wixi) for w of all classes, for each x
 # then we bring its range to [0,1] using softmax function --> this gives the probability that x belongs to that class
 
 # Evaluating Hypothesis PMF at training data values
 def softmax(X,w):      
     logit=X@w  # each row corr to X[i] (ith training set), contains (un normalized) probabilities wrt each class
+    logit -= np.max(logit, axis=1, keepdims=True)
     Dr=np.sum(np.exp(logit), axis=1)   # denominator to make sum of probabilities=1
     h=np.zeros((m,nc))    # output : each row (corr to each x (m)) with prob of each class (nc)
     for i in range(len(X)):
         h[i]=np.exp(logit[i])/Dr[i]
+    # exp_logit = np.exp(logit)
+    # h = exp_logit / np.sum(exp_logit, axis=1, keepdims=True)
     return h
 
 # computing cross entropy loss
 def cross_entropy(X,Y,w):
     h=softmax(X,w)
-    return np.sum(Y*np.log(h))/len(Y)
+    return -np.sum(Y*np.log(h))/len(Y)
 print("Initial cost: ", cross_entropy(X,Y,w))
 
 
@@ -54,8 +63,8 @@ def grad_CEL(X,Y,w):
     return (X.T @ (H-Y))/len(Y)
 print("Initial grad: ", grad_CEL(X,Y,w))
 
-learning_rate=0.0001
-itn=1000
+learning_rate=0.01
+itn=10000
 loss_tracker=[]
 def grad_desc(alpha, itn, X,Y,w):    # here input w is initial parameter guess
     for i in range(itn):
@@ -65,9 +74,17 @@ def grad_desc(alpha, itn, X,Y,w):    # here input w is initial parameter guess
 
 w=grad_desc(learning_rate, itn, X,Y,w)
 print(w)
+print("Final cost: ", cross_entropy(X,Y,w))
 
 
 
+plt.figure()
+plt.plot(loss_tracker)
+
+plt.xlabel("Iterations")
+plt.ylabel("Cross-Entropy Losss")
+plt.title("Loss Function vs Iterations")
+plt.grid()
 
 
 
