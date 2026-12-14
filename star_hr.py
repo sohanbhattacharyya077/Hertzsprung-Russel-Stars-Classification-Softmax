@@ -13,9 +13,11 @@ X[:,0]=X[:,0]/1000        # squishing up values to prevent large negative values
 
 
 # Plotting the data classwise
+
 nc=len(np.unique(y))
 print("Classes: ", np.unique(y))    # 6 classes (0-5)
 
+plt.figure(figsize=(10,7))
 plt.scatter(X[:, 0], X[:, 1], c=y, cmap="viridis")
 
 plt.xlabel("Temperature (10^3 K)")
@@ -42,7 +44,6 @@ for i in range(len(y)):
 # Evaluating Hypothesis PMF at training data values
 def softmax(X,w):      
     logit=X@w  # each row corr to X[i] (ith training set), contains (un normalized) probabilities wrt each class
-    logit -= np.max(logit, axis=1, keepdims=True)
     Dr=np.sum(np.exp(logit), axis=1)   # denominator to make sum of probabilities=1
     h=np.zeros((m,nc))    # output : each row (corr to each x (m)) with prob of each class (nc)
     for i in range(len(X)):
@@ -77,7 +78,51 @@ print(w)
 print("Final cost: ", cross_entropy(X,Y,w))
 
 
+# Plotting decision boundaries
 
+
+
+Ta=X[:,1].min()-2
+Tb=X[:,1].max()+2  # range of plotting
+La=X[:,2].min()-2
+Lb=X[:,2].max()+2
+x1=np.linspace(Ta,Tb,100)
+x2=np.linspace(La,Lb,100)
+#c=0/
+
+#############
+
+# our final decision is the class corr to max probability
+# decision bdry bw two classes: equal probability for two classes
+# solving for classes i and j, pi=pj => sum(wikxk)=sum(wjkxk)
+# sum((wi-wj)k . xk)=0
+
+# for i in range(nc):
+#     for j in range(i):
+#         wd=w[:,i]-w[:,j]
+#         if abs(wd[2])>1e-10:  # instead of ==0 to prevent large x2 values
+#             x2=(-wd[0]-wd[1]*x1)/wd[2]
+#             plt.plot(x1,x2, label=f"Class {i} vs Class {j}")
+#         else:     # for vertical / near vertical lines
+#             x1_vertical=-wd[0]/wd[1]
+#             plt.axvline(x1_vertical, label=f"Class{i} vs Class{j}")
+
+#############
+
+# the lines with a high slope make the figure stretch vertically upwrads, which vertically squishes the training data points       
+plt.xlim(X[:, 1].min()-1, X[:, 1].max()+25)   # to accomodate the labels
+plt.ylim(X[:, 2].min()-1, X[:, 2].max()+1)
+#print("Ver lines= ", c)
+
+
+
+
+plt.legend()  # to make labels appear
+
+
+
+
+# Plotting loss vs iterations 
 plt.figure()
 plt.plot(loss_tracker)
 
@@ -85,7 +130,6 @@ plt.xlabel("Iterations")
 plt.ylabel("Cross-Entropy Losss")
 plt.title("Loss Function vs Iterations")
 plt.grid()
-
 
 
 
